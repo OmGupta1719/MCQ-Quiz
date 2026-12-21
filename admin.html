@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - MCQ Test Platform</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #0f172a;
+      --primary-hover: #1e293b;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; padding: 20px 14px 60px; background: var(--bg); color: var(--text); }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    header h1 { margin: 0; font-size: 1.45rem; }
+    .pin-wrap { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; }
+    .pin-wrap label { margin: 0; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+    .pin-wrap input { width: 120px; padding: 6px 10px; margin: 0; }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    @media (min-width: 820px) {
+      .grid-2 { grid-template-columns: 1.15fr 0.85fr; }
+    }
+
+    .card { background: var(--card); border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04); }
+    .card h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .sub { margin: 0 0 16px; font-size: 0.85rem; color: var(--muted); }
+
+    label { display: block; font-size: 0.83rem; font-weight: 600; margin: 12px 0 5px; color: #334155; }
+    input[type="text"], input[type="number"], input[type="password"], input[type="file"], select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #fff; color: var(--text);
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+
+    .btn { display: inline-flex; justify-content: center; align-items: center; gap: 6px; width: 100%; margin-top: 16px; padding: 11px 16px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; background: var(--primary); color: #fff; transition: background 0.15s; }
+    .btn:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-accent { background: var(--accent); }
+    .btn-accent:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-danger-sm { background: #fee2e2; color: var(--danger); width: auto; margin: 0; padding: 4px 10px; font-size: 0.8rem; }
+    .btn-inline { width: auto; margin: 0; padding: 8px 14px; font-size: 0.85rem; }
+
+    .checkbox-line { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.85rem; color: #334155; cursor: pointer; }
+    .checkbox-line input { width: auto; margin: 0; }
+
+    .status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; display: none; }
+    .status.ok { display: block; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .status.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .status.info { display: block; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+    #qr-output { text-align: center; display: none; margin-top: 18px; padding-top: 18px; border-top: 1px solid #e2e8f0; }
+    #qrcode { display: inline-block; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .link-box { margin-top: 12px; font-size: 0.78rem; word-break: break-all; background: #f1f5f9; padding: 8px 10px; border-radius: 6px; color: #334155; text-align: left; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+
+    .lang-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px 12px; border-radius: 999px; font-size: 0.83rem; font-weight: 600; }
+
+    /* Extracted PDF Preview List */
+    #previewSection { display: none; margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+    .preview-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .q-preview { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #f8fafc; }
+    .q-preview-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+    .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    @media (max-width: 520px) { .opt-grid { grid-template-columns: 1fr; } }
+    .opt-item { display: flex; align-items: center; gap: 6px; }
+    .opt-item input[type="radio"] { width: auto; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>MCQ Admin Dashboard</h1>
+      <div class="pin-wrap">
+        <label for="adminPin">Admin PIN:</label>
+        <input type="password" id="adminPin" placeholder="Enter PIN" />
+      </div>
+    </header>
+
+    <div class="grid grid-2">
+      <!-- 1. CREATE SESSION & QR CODE -->
+      <section class="card">
+        <h2>1. Create Test Session & QR</h2>
+        <p class="sub">Pre-creates the Google Drive Excel file and encodes your expiry window into the QR link.</p>
+
+        <label for="fileName">Google Drive Excel File Name</label>
+        <input type="text" id="fileName" placeholder="YYYY-MM-DD-Batch_Name" />
+
+        <div class="row">
+          <div>
+            <label for="qCount">Number of Questions (N)</label>
+            <input type="number" id="qCount" value="20" min="1" max="500" />
+          </div>
+          <div>
+            <label for="duration">Test Duration (Minutes)</label>
+            <input type="number" id="duration" value="15" min="1" max="240" />
+          </div>
+        </div>
+
+        <label for="validFor">QR Link Valid For (Minutes)</label>
+        <input type="number" id="validFor" value="15" min="1" max="1440" />
+
+        <button class="btn" id="genQrBtn" onclick="createSessionAndQR()">Generate Test QR Code</button>
+        <div id="qrStatus" class="status"></div>
+
+        <div id="qr-output">
+          <div id="qrcode"></div>
+          <p id="expiryMeta" style="font-size:0.83rem; color:#475569; margin:10px 0 0;"></p>
+          <div class="link-box" id="testLink"></div>
+          <div class="btn-group">
+            <button class="btn btn-secondary btn-inline" onclick="copyLink()">Copy Link</button>
+            <button class="btn btn-secondary btn-inline" onclick="downloadQR()">Download QR</button>
+            <a id="sheetLink" href="#" target="_blank" rel="noopener" class="btn btn-accent btn-inline" style="text-decoration:none;">Open Sheet</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. STORED LANGUAGES & QUEUE HEALTH -->
+      <section class="card">
+        <h2>2. Question Banks & Sync</h2>
+        <p class="sub">Languages currently stored in Cloudflare D1 and manual sync backup trigger.</p>
+
+        <button class="btn btn-secondary" onclick="loadLanguages()" style="margin-top:4px;">Refresh Question Bank Counts</button>
+        <div id="langPills" class="lang-pills"></div>
+
+        <hr style="border:none; border-top:1px solid #e2e8f0; margin:22px 0;" />
+
+        <h3 style="margin:0 0 6px; font-size:1rem;">Manual Sync Safety Net</h3>
+        <p class="sub" style="margin-bottom:10px;">Results auto-sync and purge from D1 immediately after submission. Use this only if Google Drive had a temporary outage.</p>
+        <button class="btn btn-accent" onclick="flushPendingQueue()" style="margin-top:0;">Flush Pending to Drive</button>
+        <div id="flushStatus" class="status"></div>
+      </section>
+    </div>
+
+    <!-- 3. UPLOAD PDF QUESTION BANK -->
+    <section class="card" style="margin-top:20px;">
+      <h2>3. Upload Question Bank PDF</h2>
+      <p class="sub">Extracts MCQs right in your browser (supports formats like <code>1. Question... A) ... B) ... C) ... D) ... Ans: B</code>). You can edit any question before saving.</p>
+
+      <div class="row">
+        <div>
+          <label for="pdfLang">Language Name (e.g., English, Hindi, Marathi)</label>
+          <input type="text" id="pdfLang" placeholder="English" />
+        </div>
+        <div>
+          <label for="pdfFile">Select PDF File</label>
+          <input type="file" id="pdfFile" accept="application/pdf" />
+        </div>
+      </div>
+
+      <label class="checkbox-line">
+        <input type="checkbox" id="replaceLang" checked />
+        Replace existing questions for this language in D1
+      </label>
+
+      <button class="btn" id="extractBtn" onclick="extractFromPDF()">Extract Questions from PDF</button>
+      <div id="pdfStatus" class="status"></div>
+
+      <div id="previewSection">
+        <div class="preview-header">
+          <strong id="previewCount">0 Questions Extracted</strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-inline" onclick="addBlankQuestion()">+ Add Question</button>
+            <button class="btn btn-accent btn-inline" id="saveBankBtn" onclick="saveQuestionBank()">Save Question Bank to D1</button>
+          </div>
+        </div>
+        <div id="previewList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Replace with your deployed Cloudflare Worker URL from Step 2C
+    const WORKER_URL = "https://mcq-api.guptaom1719.workers.dev/";
+
+    // Point pdf.js to its CDN worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    let extractedQuestions = [];
+    let currentTestUrl = "";
+
+    // Pre-fill date prefix YYYY-MM-DD- on load
+    window.addEventListener("DOMContentLoaded", () => {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const prefix = `${yyyy}-${mm}-${dd}-`;
+
+      const fileInput = document.getElementById("fileName");
+      fileInput.value = prefix;
+      fileInput.placeholder = `${prefix}Batch_Name`;
+
+      // Restore PIN if previously typed in this browser session
+      const savedPin = sessionStorage.getItem("mcq_admin_pin");
+      if (savedPin) document.getElementById("adminPin").value = savedPin;
+
+      document.getElementById("adminPin").addEventListener("input", (e) => {
+        sessionStorage.setItem("mcq_admin_pin", e.target.value);
+      });
+
+      if (WORKER_URL.startsWith("http")) {
+        loadLanguages();
+      }
+    });
+
+    function showStatus(id, msg, type) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = `status ${type}`;
+    }
+
+    async function apiPost(body) {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      return await res.json();
+    }
+
+    // ---------- 1. SESSION CREATION & QR ----------
+    async function createSessionAndQR() {
+      const adminPin = document.getElementById("adminPin").value.trim();
+      const fileName = document.getElementById("fileName").value.trim();
+      const n = Math.max(1, parseInt(document.getElementById("qCount").value) || 10);
+      const t = Math.max(1, parseInt(document.getElementById("duration").value) || 15);
+      const validMins = Math.max(1, parseInt(document.getElementById("validFor").value) || 15);
+
+      if (!adminPin) return showStatus("qrStatus", "Enter your Admin PIN at the top right.", "err");
+      if (!fileName) return showStatus("qrStatus", "Please enter a Google Drive Excel file name.", "err");
+
+      const btn = document.getElementById("genQrBtn");
+      btn.disabled = true;
+      btn.textContent = "Creating Sheet & QR...";
+      showStatus("qrStatus", "Contacting Google Drive to prepare session sheet...", "info");
+
+      try {
+        const data = await apiPost({
+          action: "createSession",
+          adminPin,
+          fileName
+        });
+
+        if (data.status !== "success" || !data.sheetId) {
+          return showStatus("qrStatus", data.message || "Failed to create Google Sheet.", "err");
+        }
+
+        const expiresAt = Date.now() + validMins * 60 * 1000;
+        const configObj = {
+          sid: data.sheetId,
+          f: fileName,
+          n: n,
+          t: t,
+          exp: expiresAt
+        };
+        const encoded = btoa(encodeURIComponent(JSON.stringify(configObj)));
+
+        // Points to index.html in the same folder
+        const baseUrl = window.location.href.replace(/admin\.html.*$/i, "index.html").split("?")[0];
+        currentTestUrl = `${baseUrl}?s=${encoded}`;
+
+        const qrDiv = document.getElementById("qrcode");
+        qrDiv.innerHTML = "";
+        new QRCode(qrDiv, { text: currentTestUrl, width: 210, height: 210 });
+
+        document.getElementById("testLink").textContent = currentTestUrl;
+        document.getElementById("sheetLink").href = data.sheetUrl || `https://docs.google.com/spreadsheets/d/${data.sheetId}`;
+        document.getElementById("expiryMeta").textContent =
+          `Valid until: ${new Date(expiresAt).toLocaleString()} | ${n} Questions | ${t} Mins`;
+        document.getElementById("qr-output").style.display = "block";
+        showStatus("qrStatus", `Session sheet "${fileName}" is ready in Google Drive.`, "ok");
+      } catch (err) {
+        showStatus("qrStatus", "Network error: " + err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Test QR Code";
+      }
+    }
+
+    function copyLink() {
+      if (!currentTestUrl) return;
+      navigator.clipboard.writeText(currentTestUrl).then(() => {
+        showStatus("qrStatus", "Test link copied to clipboard.", "ok");
+      });
+    }
+
+    function downloadQR() {
+      const canvas = document.querySelector("#qrcode canvas");
+      const img = document.querySelector("#qrcode img");
+      const fileName = document.getElementById("fileName").value.trim() || "test-qr";
+      const src = canvas ? canvas.toDataURL("image/png") : (img ? img.src : "");
+      if (!src) return;
+
+      const a = document.createElement("a");
+      a.href = src;
+      a.download = `${fileName}-QR.png`;
+      a.click();
+    }
+
+    // ---------- 2. LANGUAGES & MANUAL FLUSH ----------
+    async function loadLanguages() {
+      const container = document.getElementById("langPills");
+      try {
+        const data = await apiPost({ action: "listLanguages" });
+        if (data.status === "success" && data.languages.length > 0) {
+          container.innerHTML = data.languages
+            .map(l => `<span class="pill">${escapeHtml(l.language)}: ${l.count} Qs</span>`)
+            .join("");
+        } else {
+          container.innerHTML = `<span style="font-size:0.85rem; color:#64748b;">No question banks uploaded yet.</span>`;
+        }
+      } catch (e) {
+        container.innerHTML = `<span style="font-size:0.85rem; color:#dc2626;">Could not load languages. Check WORKER_URL.</span>`;
+      }
+    }
+
+    async function flushPendingQueue() {
+      const adminPin = document.getElementById("adminPin").value.trim();
+      if (!adminPin) return showStatus("flushStatus", "Enter your Admin PIN at the top right.", "err");
+
+      showStatus("flushStatus", "Flushing queued results to Google Drive...", "info");
+      try {
+        const data = await apiPost({ action: "flushPending", adminPin });
+        if (data.status === "success") {
+          showStatus("flushStatus", `Done. Remaining unsynced rows in D1: ${data.remainingInQueue}`, "ok");
+        } else {
+          showStatus("flushStatus", data.message || "Flush failed.", "err");
+        }
+      } catch (e) {
+        showStatus("flushStatus", "Network error: " + e.message, "err");
+      }
+    }
+
+    // ---------- 3. PDF EXTRACTION & PREVIEW ----------
+    async function extractFromPDF() {
+      const fileInput = document.getElementById("pdfFile");
+      const lang = document.getElementById("pdfLang").value.trim();
+      if (!lang) return showStatus("pdfStatus", "Enter the language name for this PDF first.", "err");
+      if (!fileInput.files.length) return showStatus("pdfStatus", "Please select a PDF file.", "err");
+
+      const btn = document.getElementById("extractBtn");
+      btn.disabled = true;
+      btn.textContent = "Reading PDF...";
+      showStatus("pdfStatus", "Extracting text from PDF in browser...", "info");
+
+      try {
+        const arrayBuffer = await fileInput.files[0].arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = "";
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          const lines = groupPdfTextLines(content.items);
+          fullText += lines.join("\n") + "\n";
+        }
+
+        extractedQuestions = parseMCQText(fullText);
+
+        if (extractedQuestions.length === 0) {
+          showStatus(
+            "pdfStatus",
+            "Could not auto-detect question blocks. Ensure the PDF is text-based (not scanned) and formatted like '1. Question... A) ... B) ... C) ... D) ... Ans: B'.",
+            "err"
+          );
+          document.getElementById("previewSection").style.display = "none";
+          return;
+        }
+
+        renderPreview();
+        document.getElementById("previewSection").style.display = "block";
+        showStatus(
+          "pdfStatus",
+          `Extracted ${extractedQuestions.length} questions. Review the preview below, then click "Save Question Bank to D1".`,
+          "ok"
+        );
+      } catch (err) {
+        showStatus("pdfStatus", "Failed to read PDF: " + err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Extract Questions from PDF";
+      }
+    }
+
+    // Reconstruct readable lines based on PDF Y-coordinates
+    function groupPdfTextLines(items) {
+      const rows = [];
+      let currentY = null;
+      let currentLine = [];
+
+      for (const item of items) {
+        if (!item.str || !item.str.trim()) continue;
+        const y = Math.round(item.transform[5]);
+        if (currentY === null || Math.abs(y - currentY) <= 5) {
+          currentLine.push(item.str);
+          currentY = y;
+        } else {
+          rows.push(currentLine.join(" ").replace(/\s+/g, " ").trim());
+          currentLine = [item.str];
+          currentY = y;
+        }
+      }
+      if (currentLine.length) {
+        rows.push(currentLine.join(" ").replace(/\s+/g, " ").trim());
+      }
+      return rows;
+    }
+
+    // Parse common MCQ text patterns into { q, options, ansIndex }
+    function parseMCQText(rawText) {
+      const text = rawText.replace(/\r/g, "");
+      const blocks = text.split(/\n(?=(?:Q\.?\s*)?\d+[\.\)]\s+)/i).map(b => b.trim()).filter(Boolean);
+      const results = [];
+
+      for (const block of blocks) {
+        // Must contain at least an A) and B) option marker to look like a question
+        const optRegex = /(?:^|\s)[\(\[]?([A-Da-d])[\)\]\.]\s+/g;
+        const matches = [...block.matchAll(optRegex)];
+        if (matches.length < 2) continue;
+
+        const qPart = block.slice(0, matches[0].index)
+          .replace(/^(?:Q\.?\s*)?\d+[\.\)]\s*/i, "")
+          .trim();
+
+        const options = [];
+        let ansLetter = "";
+
+        for (let i = 0; i < matches.length && i < 4; i++) {
+          const start = matches[i].index + matches[i][0].length;
+          const end = i + 1 < matches.length ? matches[i + 1].index : block.length;
+          let chunk = block.slice(start, end).trim();
+
+          // Extract trailing "Ans: B" / "Answer: (C)" / "Correct: A"
+          const ansMatch = chunk.match(/(?:Ans(?:wer)?|Correct(?:\s+Option|\s+Answer)?|Key)\s*[:\-]\s*[\(\[]?([A-Da-d])[\)\]\.]?/i);
+          if (ansMatch) {
+            ansLetter = ansMatch[1].toUpperCase();
+            chunk = chunk.slice(0, ansMatch.index).trim();
+          }
+
+          options.push(chunk);
+        }
+
+        // Also check end of entire block if answer wasn't inside option D
+        if (!ansLetter) {
+          const fallbackAns = block.match(/(?:Ans(?:wer)?|Correct(?:\s+Option|\s+Answer)?|Key)\s*[:\-]\s*[\(\[]?([A-Da-d])[\)\]\.]?/i);
+          if (fallbackAns) ansLetter = fallbackAns[1].toUpperCase();
+        }
+
+        while (options.length < 4) options.push("");
+        const ansIndex = ansLetter ? "ABCD".indexOf(ansLetter) : 0;
+
+        if (qPart) {
+          results.push({
+            q: qPart,
+            options: options.slice(0, 4),
+            ansIndex: ansIndex >= 0 ? ansIndex : 0
+          });
+        }
+      }
+
+      return results;
+    }
+
+    function renderPreview() {
+      const list = document.getElementById("previewList");
+      document.getElementById("previewCount").textContent = `${extractedQuestions.length} Questions Ready`;
+
+      list.innerHTML = extractedQuestions.map((item, idx) => `
+        <div class="q-preview">
+          <div class="q-preview-top">
+            <span>Question ${idx + 1}</span>
+            <button class="btn btn-danger-sm" onclick="removeQuestion(${idx})">Remove</button>
+          </div>
+          <textarea rows="2" oninput="extractedQuestions[${idx}].q = this.value">${escapeHtml(item.q)}</textarea>
+          <div class="opt-grid">
+            ${item.options.map((opt, oi) => `
+              <div class="opt-item">
+                <input type="radio" name="ans_${idx}" ${item.ansIndex === oi ? "checked" : ""} onchange="extractedQuestions[${idx}].ansIndex = ${oi}" title="Mark as correct answer" />
+                <input type="text" value="${escapeAttr(opt)}" placeholder="Option ${"ABCD"[oi]}" oninput="extractedQuestions[${idx}].options[${oi}] = this.value" />
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function removeQuestion(idx) {
+      extractedQuestions.splice(idx, 1);
+      renderPreview();
+    }
+
+    function addBlankQuestion() {
+      extractedQuestions.push({ q: "", options: ["", "", "", ""], ansIndex: 0 });
+      renderPreview();
+    }
+
+    async function saveQuestionBank() {
+      const adminPin = document.getElementById("adminPin").value.trim();
+      const language = document.getElementById("pdfLang").value.trim();
+      const replaceExisting = document.getElementById("replaceLang").checked;
+
+      if (!adminPin) return showStatus("pdfStatus", "Enter your Admin PIN at the top right.", "err");
+      if (!language) return showStatus("pdfStatus", "Enter the language name.", "err");
+
+      const cleaned = extractedQuestions
+        .map(item => {
+          const validOpts = item.options.map(o => o.trim()).filter(Boolean);
+          const chosenAns = (item.options[item.ansIndex] || "").trim();
+          return { q: item.q.trim(), options: validOpts, ans: chosenAns };
+        })
+        .filter(item => item.q && item.options.length >= 2 && item.ans);
+
+      if (cleaned.length === 0) {
+        return showStatus("pdfStatus", "No valid questions to save. Ensure each question has text, options, and a selected answer.", "err");
+      }
+
+      const btn = document.getElementById("saveBankBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      showStatus("pdfStatus", `Saving ${cleaned.length} questions for ${language} to Cloudflare D1...`, "info");
+
+      try {
+        const data = await apiPost({
+          action: "uploadQuestions",
+          adminPin,
+          language,
+          replaceExisting,
+          questions: cleaned
+        });
+
+        if (data.status === "success") {
+          showStatus("pdfStatus", `Saved ${data.savedCount} questions under "${data.language}" in Cloudflare D1.`, "ok");
+          loadLanguages();
+        } else {
+          showStatus("pdfStatus", data.message || "Failed to save question bank.", "err");
+        }
+      } catch (e) {
+        showStatus("pdfStatus", "Network error: " + e.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Question Bank to D1";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
